@@ -119,6 +119,9 @@ public class Main {
         warehouse.stopWorkers();
         bridge.interrupt();
         delivery.shutdown();
+        
+        //Save all 1000 orders and remaining stock to MySQL
+        DbConnection.saveAllResults(orders, inventory);
 
         // 8. Final report
         System.out.println();
