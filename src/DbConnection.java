@@ -18,7 +18,7 @@ public class DbConnection {
     public static void saveOrder(int orderId, String customerName, String productId, int quantity, String status) {
         String sql = "INSERT INTO customer_orders (order_id, customer_name, product_id, quantity, status) " +
                      "VALUES (?, ?, ?, ?, ?) " +
-                     "ON DUPLICATE KEY UPDATE status = VALUES(status)";
+                     "ON DUPLICATE KEY UPDATE customer_name = VALUES(customer_name), " + "product_id = VALUES(product_id), quantity = VALUES(quantity), " + "status = VALUES(status)";
 
         try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
@@ -44,7 +44,10 @@ public class DbConnection {
 
             stmt.setInt(1, newStock);
             stmt.setString(2, productId);
-            stmt.executeUpdate();
+            int rows = stmt.executeUpdate();
+            if (rows == 0) {
+                System.err.println("DB Warning: no inventory row for " + productId);
+            }
 
         } catch (SQLException e) {
             System.err.println("DB Error updating inventory: " + e.getMessage());
@@ -54,7 +57,6 @@ public class DbConnection {
     // Now properly INSIDE the DbConnection class!
     public static void saveAllResults(java.util.List<CustomerOrder> orders, InventoryManager inventory) {
         for (CustomerOrder order : orders) {
-            String prodId = order.getProductName().equals(CustomerOrder.PRODUCT_A) ? "PROD_A" : "PROD_B";
             saveOrder(
                 order.getOrderId(),
                 order.getCustomerName(),
@@ -64,8 +66,8 @@ public class DbConnection {
             );
         }
 
-        updateInventory("PROD_A", inventory.getAvailableStock(CustomerOrder.PRODUCT_A));
-        updateInventory("PROD_B", inventory.getAvailableStock(CustomerOrder.PRODUCT_B));
+        updateInventory(CustomerOrder.PRODUCT_A, inventory.getAvailableStock(CustomerOrder.PRODUCT_A));
+        updateInventory(CustomerOrder.PRODUCT_B, inventory.getAvailableStock(CustomerOrder.PRODUCT_B));
         System.out.println("\n[DB] All " + orders.size() + " orders and final inventory saved to MySQL!");
     }
 }
